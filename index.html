@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3d7bd9">
+<title>광주 응급실</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;font:16px/1.5 -apple-system,"Noto Sans KR",sans-serif;background:#f2f4f7;color:#111}
+header{background:#3d7bd9;color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:19px;margin:0}header small{opacity:.85}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#fff;color:#3d7bd9;font-weight:700}
+main{padding:12px;max-width:720px;margin:auto}
+section{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+h2{font-size:18px;margin:0}.upd{font-size:13px;color:#667;margin-bottom:6px}
+h3{font-size:14px;color:#445;margin:10px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.box{flex:1 1 120px;background:#f5f7fa;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.box b{font-size:26px}.box small{font-size:15px;color:#778;font-weight:400}
+.ok{color:#1a7f37}.warn{color:#c77700}.bad{color:#d1242f}.na{color:#999}
+.err{background:#fff0f0;color:#a00;border-radius:12px;padding:14px}
+.load{color:#667;text-align:center;padding:30px}
+footer{font-size:12px;color:#778;text-align:center;padding:4px 12px 20px}
+</style>
+</head>
+<body>
+<header><div><h1>경기 광주 응급실</h1><small id="t">불러오는 중…</small></div><button id="r">새로고침</button></header>
+<main id="m"><div class="load">불러오는 중…</div></main>
+<footer>가용/전체 병상 · 출처 국립중앙의료원(data.go.kr) · 기관 입력 시점 기준</footer>
+<script>
+{
+const API = 'https://script.google.com/macros/s/AKfycbxzu5OUohsZJCGjgEwGuPBEs4zaaKO-S9rnsxmil--tXHx6eUDcxLPwnNSdOBnCIlPV/exec?format=json';
+const GROUPS = [
+  { title: '응급실병상', items: [['hvec', '응급실 일반', 'hvs01']] },
+  { title: '입원병상', items: [['hvicc', '중환자실 일반', 'hvs17'], ['hvgc', '입원실 일반', 'hvs38']] },
+];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => (!s || s.length < 12) ? (s || '-') : s.slice(4,6)+'/'+s.slice(6,8)+' '+s.slice(8,10)+':'+s.slice(10,12);
+const cell = (v, t) => {
+  if (v === undefined || v === '') return '<b class="na">-</b>';
+  const n = Number(v), cls = isNaN(n) ? '' : n <= 0 ? 'bad' : n <= 2 ? 'warn' : 'ok';
+  return '<b class="' + cls + '">' + esc(v) + (t ? '<small>/' + esc(t) + '</small>' : '') + '</b>';
+};
+const m = document.getElementById('m'), t = document.getElementById('t');
+async function load() {
+  t.textContent = '불러오는 중…';
+  try {
+    const res = await fetch(API, { cache: 'no-store' });
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    const rows = d.rows || [];
+    m.innerHTML = rows.length ? rows.map(r =>
+      '<section><h2>' + esc(r.dutyName || '기관명 없음') + '</h2><div class="upd">입력시각 ' + esc(fmt(r.hvidate)) + '</div>' +
+      GROUPS.map(g => '<div class="grp"><h3>' + g.title + '</h3><div class="row">' +
+        g.items.map(it => '<div class="box"><span>' + it[1] + '</span>' + cell(r[it[0]], r[it[2]]) + '</div>').join('') +
+      '</div></div>').join('') + '</section>').join('')
+      : '<div class="err">조회된 기관이 없습니다.</div>';
+    const n = new Date();
+    t.textContent = '조회 ' + String(n.getMonth()+1).padStart(2,'0') + '/' + String(n.getDate()).padStart(2,'0') + ' ' + n.toTimeString().slice(0,8);
+  } catch (e) {
+    m.innerHTML = '<div class="err">불러오기 실패<br><small>' + esc(e.message || e) + '</small></div>';
+    t.textContent = '오류';
+  }
+}
+document.getElementById('r').addEventListener('click', load);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+load();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
