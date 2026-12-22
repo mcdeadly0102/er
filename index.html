@@ -34,7 +34,7 @@ footer{font-size:12px;color:#778;text-align:center;padding:4px 12px 20px}
 const API = 'https://script.google.com/macros/s/AKfycbxzu5OUohsZJCGjgEwGuPBEs4zaaKO-S9rnsxmil--tXHx6eUDcxLPwnNSdOBnCIlPV/exec?format=json';
 const GROUPS = [
   { title: '응급실병상', items: [['hvec', '응급실 일반', 'hvs01']] },
-  { title: '입원병상', items: [['hvicc', '중환자실 일반', 'hvs17'], ['hvgc', '입원실 일반', 'hvs38']] },
+  { title: '입원병상', items: [['hvicc+hv35+hv31', '중환자실 전체', 'hvs17+hvs18+hvs05'], ['hvgc', '입원실 일반', 'hvs38']] },
 ];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = s => (!s || s.length < 12) ? (s || '-') : s.slice(4,6)+'/'+s.slice(6,8)+' '+s.slice(8,10)+':'+s.slice(10,12);
@@ -42,6 +42,11 @@ const cell = (v, t) => {
   if (v === undefined || v === '') return '<b class="na">-</b>';
   const n = Number(v), cls = isNaN(n) ? '' : n <= 0 ? 'bad' : n <= 2 ? 'warn' : 'ok';
   return '<b class="' + cls + '">' + esc(v) + (t ? '<small>/' + esc(t) + '</small>' : '') + '</b>';
+};
+// '+'로 묶은 항목은 합산 (중환자실 = 일반 + 음압격리 + 응급전용)
+const sum = (r, k) => {
+  const v = k.split('+').map(f => r[f]).filter(x => x !== undefined && x !== '');
+  return v.length ? String(v.reduce((a, x) => a + Number(x), 0)) : '';
 };
 const m = document.getElementById('m'), t = document.getElementById('t');
 async function load() {
@@ -54,7 +59,7 @@ async function load() {
     m.innerHTML = rows.length ? rows.map(r =>
       '<section><h2>' + esc(r.dutyName || '기관명 없음') + '</h2><div class="upd">입력시각 ' + esc(fmt(r.hvidate)) + '</div>' +
       GROUPS.map(g => '<div class="grp"><h3>' + g.title + '</h3><div class="row">' +
-        g.items.map(it => '<div class="box"><span>' + it[1] + '</span>' + cell(r[it[0]], r[it[2]]) + '</div>').join('') +
+        g.items.map(it => '<div class="box"><span>' + it[1] + '</span>' + cell(sum(r, it[0]), sum(r, it[2])) + '</div>').join('') +
       '</div></div>').join('') + '</section>').join('')
       : '<div class="err">조회된 기관이 없습니다.</div>';
     const n = new Date();
