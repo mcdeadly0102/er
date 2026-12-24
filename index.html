@@ -34,7 +34,7 @@ footer{font-size:12px;color:#778;text-align:center;padding:4px 12px 20px}
 const API = 'https://script.google.com/macros/s/AKfycbxzu5OUohsZJCGjgEwGuPBEs4zaaKO-S9rnsxmil--tXHx6eUDcxLPwnNSdOBnCIlPV/exec?format=json';
 const GROUPS = [
   { title: '응급실병상', items: [['hvec', '응급실 일반', 'hvs01']] },
-  { title: '입원병상', items: [['hvicc+hv35+hv31', '중환자실 전체', 'hvs17+hvs18+hvs05'], ['hvgc', '입원실 일반', 'hvs38']] },
+  { title: '입원병상', items: [['hvicc+hv35+hv31', '중환자실 전체', 'hvs17+hvs18+hvs05'], ['hvgc+hv36+hv41', '입원실 전체', 'hvs38+hvs19+hvs25']] },
 ];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = s => (!s || s.length < 12) ? (s || '-') : s.slice(4,6)+'/'+s.slice(6,8)+' '+s.slice(8,10)+':'+s.slice(10,12);
@@ -43,7 +43,7 @@ const cell = (v, t) => {
   const n = Number(v), cls = isNaN(n) ? '' : n <= 0 ? 'bad' : n <= 2 ? 'warn' : 'ok';
   return '<b class="' + cls + '">' + esc(v) + (t ? '<small>/' + esc(t) + '</small>' : '') + '</b>';
 };
-// '+'로 묶은 항목은 합산 (중환자실 = 일반 + 음압격리 + 응급전용)
+// '+'로 묶은 항목은 합산 (중환자실·입원실 모두 일반 + 음압격리 + 응급전용)
 const sum = (r, k) => {
   const v = k.split('+').map(f => r[f]).filter(x => x !== undefined && x !== '');
   return v.length ? String(v.reduce((a, x) => a + Number(x), 0)) : '';
